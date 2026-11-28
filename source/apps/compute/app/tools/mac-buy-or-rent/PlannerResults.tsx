@@ -187,8 +187,9 @@ function OptionResult({ row, option, currency, mixed, scale, projectStart, ranke
   </article>;
 }
 
-export default function PlannerResults({ result, options, sample, clearSample, projectStart, projectEnd, includeRental, editOption, rentalRowId, rentalHandoff }: {
-  result: PlanResult; options: PlanOption[]; sample: boolean; clearSample: () => void; projectStart: string; projectEnd: string; includeRental: boolean;
+export default function PlannerResults({ result, options, sample, clearSample, removeSampleOptions, projectStart, projectEnd, includeRental, editOption, rentalRowId, rentalHandoff }: {
+  result: PlanResult; options: PlanOption[]; sample: boolean; clearSample: () => void; removeSampleOptions?: () => void;
+  projectStart: string; projectEnd: string; includeRental: boolean;
   editOption: (id: string, field?: string) => void; rentalRowId?: string; rentalHandoff: ReactNode;
 }) {
   if (result.errors.length) return <div className="planner-alert" role="alert"><strong>Check the planner inputs</strong>
@@ -200,7 +201,12 @@ export default function PlannerResults({ result, options, sample, clearSample, p
     const row = rows.get(id);
     return row ? [row] : [];
   });
-  const winners = result.winnerIds.map((id) => rows.get(id)?.label || "Unnamed option");
+  const isSample = (id: string) => quotes.get(id)?.sourceKind === "synthetic";
+  const winners = result.winnerIds.map((id) => ({ id, label: rows.get(id)?.label || "Unnamed option", sample: isSample(id) }));
+  const sampleWinners = winners.filter((row) => row.sample).length;
+  const winningProvenance = sampleWinners === 0 ? "" : sampleWinners === winners.length
+    ? winners.length === 1 ? "Sample option" : "Sample options"
+    : "Includes sample option";
   const ranks = new Map<number | null, number>();
   const scale = { low: 0, high: 0 };
   ordered.forEach((row, index) => {
@@ -230,6 +236,7 @@ export default function PlannerResults({ result, options, sample, clearSample, p
   const upfrontGap = winningUpfront != null && alternativeUpfront != null && winningUpfront > alternativeUpfront
     ? BigInt(winningUpfront) - BigInt(alternativeUpfront) : null;
   const buyingWins = costGap !== null && winner?.kind === "purchase" && alternative?.kind === "fixed";
+  const sampleTradeoff = !sample && winner && alternative && (isSample(winner.id) || isSample(alternative.id));
   const winningResale = winner?.totals.terminalAssetValue ?? 0;
   const comparablePurchase = ordered.length === 2 ? ordered.find(({ kind }) => kind === "purchase") : undefined;
   const comparableRental = ordered.length === 2 ? ordered.find(({ kind }) => kind === "fixed") : undefined;
@@ -238,23 +245,30 @@ export default function PlannerResults({ result, options, sample, clearSample, p
   const resaleToTie = purchaseNet != null && rentalNet != null
     ? BigInt(purchaseNet) + BigInt(comparablePurchase?.totals.terminalAssetValue ?? 0) - BigInt(rentalNet)
     : null;
+  const sampleBreakEven = !sample && comparablePurchase && comparableRental &&
+    (isSample(comparablePurchase.id) || isSample(comparableRental.id));
   return <>
     <div className="planner-verdict tool-result-card">
       <div className="planner-verdict-head">
         <strong>{winners.length ? winners.length > 1 ? "Lowest estimated cost · tie" :
           ranked.size === 1 ? "One comparable estimate" : "Lowest estimated cost" : "No comparable estimate"}</strong>
         {sample && <SampleData onClear={clearSample} />}
+        {removeSampleOptions &&
+          <button className="planner-text-button" type="button" onClick={removeSampleOptions}>Remove sample options</button>}
       </div>
       <div role="status">
         {winningCost != null ? <>
-          <p>{winners.join(" and ")}</p>
-          <p className="planner-verdict-amount">{money(winningCost)} <span>before tax</span></p>
+          <p>{winners.map(({ id, label, sample: sampleOption }, index) =>
+            <span key={id}>{index > 0 && " and "}{label}
+              {sampleOption && sampleWinners < winners.length && " (sample)"}</span>)}</p>
+          <p className="planner-verdict-amount">{money(winningCost)} <span>before tax</span>
+            {!sample && winningProvenance && <> <span className="planner-winner-provenance">{winningProvenance}</span></>}</p>
         </> : <p>Check the requirements and payment details below.</p>}
         {buyingWins
-          ? <p>Buying costs {money(costGap)} less{winningResale > 0 ? ` after an assumed ${money(winningResale)} resale` : ""}.
+          ? <p>{sampleTradeoff && "Sample comparison. "}Buying costs {money(costGap)} less{winningResale > 0 ? ` after an assumed ${money(winningResale)} resale` : ""}.
             {upfrontGap !== null && ` Renting requires ${money(upfrontGap)} less upfront.`}</p>
           : costGap !== null && upfrontGap !== null && <p>
-            The lowest estimate costs {money(costGap)} less overall. {alternative?.label} requires {money(upfrontGap)} less upfront.
+            {sampleTradeoff && "Sample comparison. "}The lowest estimate costs {money(costGap)} less overall. {alternative?.label} requires {money(upfrontGap)} less upfront.
           </p>}
       </div>
       {!ranked.size && !unresolved.length && <button className="planner-text-button" type="button" onClick={() => editOption("planner-add", "Option type")}>Choose an option to compare</button>}
@@ -264,7 +278,7 @@ export default function PlannerResults({ result, options, sample, clearSample, p
       {ordered.some(({ totals }) => (totals.terminalAssetValue ?? 0) > 0) &&
         <p className="planner-bar-key"><span /> Resale credit</p>}
       {resaleToTie !== null && resaleToTie > 0n && <p className="planner-breakeven">
-        Buying costs less before tax if you net more than <strong>{money(resaleToTie)}</strong> from resale.
+        {sampleBreakEven && "Sample break-even. "}Buying costs less before tax if you net more than <strong>{money(resaleToTie)}</strong> from resale.
       </p>}
       {ordered.map((row) => <OptionResult key={row.id} row={row} option={quotes.get(row.id)} currency={result.currency} mixed={mixed}
         scale={scale} projectStart={projectStart} ranked showSampleOrigin={showSampleOrigin} editOption={editOption}

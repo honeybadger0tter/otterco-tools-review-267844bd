@@ -1,34 +1,36 @@
 import { useState } from "react";
 import { memoryOfferHandoff, memoryOfferMachine, memoryOfferTerms, MEMORY_OFFER_CHECKED } from "@/lib/compute/llm-context-memory/offer";
-import { prepareCostComparison, type CostUsage } from "@/lib/compute/llm-context-memory/transfer";
 import { MAC_BUY_OR_RENT_PATH } from "@/lib/compute/mac-buy-or-rent/route";
+import { MAX_MEMORY_COST_TARGET_GB, prepareMemoryCostHandoff } from "@/lib/compute/memory-cost-handoff";
 import { Check, Pick, TextField } from "./MemoryFields";
 
-const costUsages = [
-  ["", "Choose a use"], ["development-testing", "Software development or testing"],
-  ["personal-evaluation", "Personal evaluation"], ["other", "Other"],
-] as const;
-
-export function CostComparison({ minimumBytes, custom, copy }: {
-  minimumBytes: number; custom: boolean; copy: (label: string, content: string) => Promise<void>;
+export function CostComparison({ lowerBoundGb, custom, copy }: {
+  lowerBoundGb: number; custom: boolean; copy: (label: string, content: string) => Promise<void>;
 }) {
-  const [usage, setUsage] = useState<CostUsage | "">("");
-  const [preview, setPreview] = useState<ReturnType<typeof prepareCostComparison> | null>(null);
+  const [targetText, setTargetText] = useState(String(lowerBoundGb));
+  const [showPreview, setShowPreview] = useState(false);
+  const targetGb = /^[0-9]{1,5}$/.test(targetText) ? Number(targetText) : Number.NaN;
+  const prepared = prepareMemoryCostHandoff(lowerBoundGb, targetGb);
   return <details className="memory-panel">
     <summary>Prepare a cost comparison</summary>
     <div className="memory-detail">
-      <p>Copy a capacity band and use category for a separate cost comparison. The band uses {custom
+      <p>The modeled lower bound is <strong>{lowerBoundGb} GB</strong>, rounded up from {custom
         ? "your entered model storage, logical cache at the selected context, and OS and app allowance"
         : "persistent memory and your OS allowance"}. A whole-run measurement can show a larger requirement.</p>
-      {custom && <p><a href={MAC_BUY_OR_RENT_PATH}>Open the Mac Buy-or-Rent Planner</a></p>}
-      <Pick label="Use category for cost comparison" value={usage} choices={costUsages} change={(value) => { setUsage(value as CostUsage | ""); setPreview(null); }} />
-      <button type="button" className="memory-button" disabled={!usage} onClick={() => {
-        if (usage) setPreview(prepareCostComparison(minimumBytes, usage));
-      }}>Preview cost comparison settings</button>
-      {preview && <div className="memory-inset">
+      <TextField label="Minimum memory to compare (GB)" value={targetText} numeric="numeric" maxLength={5} change={(value) => {
+        setTargetText(value);
+        setShowPreview(false);
+      }} />
+      {!prepared && <p className="memory-muted">Enter a whole number between {lowerBoundGb} and {MAX_MEMORY_COST_TARGET_GB} GB.</p>}
+      <button type="button" className="memory-button" disabled={!prepared} onClick={() => setShowPreview(true)}>Preview cost comparison settings</button>
+      {showPreview && prepared && <div className="memory-inset">
         <h3>Cost comparison preview</h3>
-        <pre className="memory-code">{JSON.stringify(preview.payload, null, 2)}</pre>
-        <button type="button" className="memory-button" onClick={() => void copy("Cost comparison settings", preview.text)}>Copy cost comparison settings</button>
+        <p><strong>{prepared.payload.minimumMemoryGb} GB minimum</strong> · Based on a modeled lower bound</p>
+        <p>Buy-or-Rent uses this as an editable minimum. Choose your project dates and quotes there.</p>
+        <div className="memory-actions">
+          <a className="memory-button memory-secondary" href={MAC_BUY_OR_RENT_PATH + prepared.fragment}>Open the Mac Buy-or-Rent Planner</a>
+          <button type="button" className="memory-button" onClick={() => void copy("Cost comparison settings", prepared.text)}>Copy cost comparison settings</button>
+        </div>
       </div>}
     </div>
   </details>;

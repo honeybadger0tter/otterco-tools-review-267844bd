@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode, RefObject } from "react";
-import { FACTOR_LABELS, normalizeBenchEvidenceValue, type BenchRun } from "@/lib/compute/mac-llm-benchmark-compare/model";
-import type { BenchmarkComparison } from "@/lib/compute/mac-llm-benchmark-compare/comparison";
+import { FACTOR_EVIDENCE, FACTOR_IDS, FACTOR_LABELS, normalizeBenchEvidenceValue, type BenchRun, type FactorId } from "@/lib/compute/mac-llm-benchmark-compare/model";
+import { compareBenchmarks, type BenchmarkComparison } from "@/lib/compute/mac-llm-benchmark-compare/comparison";
 import { SampleData } from "../ToolShell";
 import { workloadLabel, workloadLabels } from "./BenchmarkInputs";
 
@@ -125,7 +125,7 @@ function BenchmarkTable({ a, b, comparison }: { a: BenchRun; b: BenchRun | null;
   </div>;
 }
 
-export function BenchmarkResults({ a, b, comparison, onClearSample, actions, controls, resultHeading }: {
+export function BenchmarkResults({ a, b, comparison, onClearSample, actions, controls, resultHeading, onFactorChange }: {
   a: BenchRun;
   b: BenchRun | null;
   comparison: BenchmarkComparison;
@@ -133,6 +133,7 @@ export function BenchmarkResults({ a, b, comparison, onClearSample, actions, con
   actions: ReactNode;
   controls: ReactNode;
   resultHeading: RefObject<HTMLHeadingElement | null>;
+  onFactorChange: (factor: FactorId) => void;
 }) {
   const alignment = !b || comparison.b !== null && comparison.a.kind === comparison.b.kind &&
     a.workload.depth !== null && a.workload.depth === b.workload.depth &&
@@ -147,6 +148,10 @@ export function BenchmarkResults({ a, b, comparison, onClearSample, actions, con
   const threadsB = normalizeBenchEvidenceValue("threads", b?.evidence.threads);
   const threadChange = typeof threadsA === "number" && typeof threadsB === "number" && threadsA !== threadsB
     ? `${threadsA} → ${threadsB} threads` : null;
+  const onlyDifference = prioritized.length === 1 && prioritized[0].state === "different" ? prioritized[0] : undefined;
+  const alternateFactor = onlyDifference && b && FACTOR_IDS.find((factor) =>
+    factor !== comparison.factor && FACTOR_EVIDENCE[factor].some((key) => key === onlyDifference.key) &&
+    compareBenchmarks(a, b, factor).status === "isolated");
   const leftRate = comparison.a.value;
   const rightRate = comparison.b?.value ?? null;
   const differentWorkload = b && (a.workload.depth !== b.workload.depth || a.workload.prompt !== b.workload.prompt ||
@@ -173,13 +178,19 @@ export function BenchmarkResults({ a, b, comparison, onClearSample, actions, con
       </p>}
       {comparison.status === "reproducibility" && <p className="bench-muted">Recorded conditions match</p>}
       {b && comparison.deltaPercent === null && <div className="bench-blockers">
-        <p><strong>Percentage withheld.</strong></p>
-        {prioritized.length > 0 && <ul>
+        <p><strong>Percentage withheld.</strong>{onlyDifference && <>
+          {" "}{onlyDifference.label} changed{onlyDifference.key === "threads" && threadChange ? ` (${threadChange})` : ""}. The selected factor is {FACTOR_LABELS[comparison.factor]}.
+        </>}</p>
+        {!onlyDifference && prioritized.length > 0 && <ul>
           {prioritized.slice(0, 3).map(({ key, label, state }) => <li key={key}>
             {label} · {key === "threads" && state === "different" && threadChange ? threadChange : stateLabels[state]}
           </li>)}
           {prioritized.length > 3 && <li>{prioritized.length - 3} more in Run settings and checks</li>}
         </ul>}
+        {alternateFactor && <button type="button" className="bench-button bench-quiet" onClick={() => {
+          resultHeading.current?.focus({ preventScroll: true });
+          onFactorChange(alternateFactor);
+        }}>Use {FACTOR_LABELS[alternateFactor]} as the factor</button>}
       </div>}
       <RateSummary comparison={comparison} a={a} b={b} plot={canPlot} />
       {actions}

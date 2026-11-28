@@ -284,17 +284,3 @@ export function recomputeMemoryShare(payload: MemorySharePayload, snapshot: Memo
   }
   return parsed.data.settings;
 }
-
-const costUsage = z.enum(["development-testing", "personal-evaluation", "other"]);
-export type CostUsage = z.infer<typeof costUsage>;
-
-export function prepareCostComparison(minimumBytes: number, usage: CostUsage) {
-  if (!Number.isSafeInteger(minimumBytes) || minimumBytes <= 0 || !costUsage.safeParse(usage).success) {
-    throw new MemoryTransferError("Calculate a memory lower bound and choose a usage category to preview cost settings.");
-  }
-  const gb = minimumBytes / 1_000_000_000;
-  const minimumMemoryBand = gb <= 32 ? "up-to-32-gb" : gb <= 64 ? "over-32-up-to-64-gb"
-    : gb <= 96 ? "over-64-up-to-96-gb" : "over-96-gb";
-  const payload = { version: 1 as const, minimumMemoryBand, usage, basis: "modeled-lower-bound" as const };
-  return { payload, text: JSON.stringify(payload, null, 2) };
-}

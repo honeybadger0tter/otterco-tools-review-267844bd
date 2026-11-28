@@ -57,11 +57,11 @@ test("the launch check includes both pricing scopes and flags 14 days before the
 });
 
 test("current Xcode image evidence keeps its own seven-day window", () => {
-  const { sources } = readToolLaunchSources();
+  const { sources } = readToolLaunchSources("2026-11-28");
   const runners = sources.filter(({ kind }) => kind === "runner");
-  assert.ok(runners.length > 0);
-  const original = [{ ...runners[0], checkedOn: "2026-11-27" }];
-  assert.equal(assessToolLaunchSources("2026-12-04", original)[0].status, "ready");
-  assert.equal(assessToolLaunchSources("2026-12-05", original)[0].status, "expired");
+  assert.equal(runners.length, 3);
+  assert.ok(runners.every(({ checkedOn }) => checkedOn === "2026-11-28"));
+  assert.ok(assessToolLaunchSources("2026-12-05", runners).every(({ status }) => status === "ready"));
+  assert.ok(assessToolLaunchSources("2026-12-06", runners).every(({ status }) => status === "expired"));
   assert.throws(() => assessToolLaunchSources("2026-11-31", runners), /valid UTC date/);
 });

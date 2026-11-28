@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
-import { formatSeconds, type TimingComparison, type TimingDifference, type TimingRow } from "@/lib/compute/xcode-build-timing-diff/model";
+import { compareAverageTaskTime, formatSeconds, type TimingComparison, type TimingDifference, type TimingRow } from "@/lib/compute/xcode-build-timing-diff/model";
 import { SampleData } from "../ToolShell";
 import "./timing-results.css";
 
@@ -94,7 +94,7 @@ function Elapsed({ comparison, openElapsed }: { comparison: TimingComparison; op
 function TaskChange({ row }: { row: TimingDifference }) {
   const { baseline, candidate, deltaTasks } = row;
   if (!baseline?.tasks || !candidate?.tasks || deltaTasks === null) return null;
-  const sameRate = BigInt(baseline.micros) * BigInt(candidate.tasks) === BigInt(candidate.micros) * BigInt(baseline.tasks);
+  const sameRate = compareAverageTaskTime(baseline, candidate) === 0;
   const volume = deltaTasks ? `${count.format(Math.abs(deltaTasks))} ${deltaTasks > 0 ? "more" : "fewer"} ${Math.abs(deltaTasks) === 1 ? "task" : "tasks"}. `
     : sameRate ? "" : `Task count stayed at ${tasks(candidate.tasks)}. `;
   const before = compactSeconds(baseline.micros / baseline.tasks) + "/task";

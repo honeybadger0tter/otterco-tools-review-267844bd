@@ -244,6 +244,7 @@ export default function MemoryResults({ result, unit, sample, apply, openMeasure
           {subtotal && <> · <BudgetDifference difference={subtotal.budgetDifferenceBytes} unit={unit} /></>}</p>
         {result.budgetBytes !== undefined && current.logicalKvBytes > result.budgetBytes && <p>The cache alone exceeds your planning budget.</p>}
         <div className="memory-peak memory-custom-actions">
+          <p>Whole-run peak unmeasured.</p>
           <a href="#memory-measurement-method">How to measure a peak</a>
           {reportActions}
         </div>

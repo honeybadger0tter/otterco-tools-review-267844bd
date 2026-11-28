@@ -1,6 +1,6 @@
 # OtterCo Compute engineering tools
 
-This package captures local review snapshot 267844bd, built from revision 06254edd13b897ad57f9c9c3cf9091db923b2fe8 and the latest review changes. It includes all five updated tools, the shared tools index, selected source, and the runnable catalog freshness check.
+This package captures local review snapshot a193ee6c, built from revision 06254edd13b897ad57f9c9c3cf9091db923b2fe8 and the latest review changes. It includes all five updated tools, the shared tools index, selected source, and the runnable catalog freshness check.
 
 ## Open the preview
 
@@ -30,9 +30,9 @@ The included tests cover freshness boundaries and agreement across the five offe
 
 | Tool | Start here |
 | --- | --- |
-| Mac Buy-or-Rent Planner | Choose **Try an example** to see the six-month cost trade-off and the resale break-even. The payment timeline shows project end and the expected resale inflow. Open **Use a published price** to enter your own scenario. Published estimates show when to confirm delivery and setup. |
+| Mac Buy-or-Rent Planner | Choose **Try an example** to see the six-month cost trade-off and the resale break-even. Try adding a real quote to see sample provenance beside the result and **Remove sample options**. Published estimates show when to confirm delivery and setup. |
 | Xcode Environment Resolver | Use **Check my Mac** for a local setup. In the **Simulator test** example, compare the Build and Simulator statuses and find the dated runner beside **Copy verification workflow**. **Guide** includes two dated runner checks. |
-| Mac LLM Memory Planner | Choose **Try an example** to estimate a custom 70B-size model. The context chart crosses the 60 GiB planning budget. Compare the longer context at 96 GB or open **Prepare a cost comparison** to continue in Buy-or-Rent. Reviewed presets can accept a measured peak. |
+| Mac LLM Memory Planner | Choose **Try an example** to estimate a custom 70B-size model. The context chart crosses the 60 GiB planning budget. Open **Prepare a cost comparison** to confirm the minimum you want to compare in Buy-or-Rent. Reviewed presets can accept a measured peak. |
 | Xcode Build Timing Diff | Choose **Try an example** to see the operations that changed and **Copy Markdown for PR**. **Operation details** retains unchanged operations and precise timings. **Add elapsed times** opens the measurement fields. |
 | Mac LLM Benchmark Comparator | Choose **Try an example** to compare throughput, observed ranges, and repeat measurements on one scale. Use **Run settings and checks** to inspect the conditions or **Copy comparison for an issue** to share the result. |
 

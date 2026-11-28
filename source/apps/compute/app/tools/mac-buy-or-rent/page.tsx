@@ -41,7 +41,7 @@ const structuredData = {
 
 export default function Page() {
   return <ToolShell className="planner-root" wrapClass="planner-wrap" mainId="planner-main" title={toolName}
-    description="Compare a Mac you own, a purchase, and a rental by what fits, what you owe, and when." structuredData={structuredData}>
+    description="See which Mac option fits your project, what it costs, and when payments are due." structuredData={structuredData}>
     <noscript><p className="planner-alert">The planner requires JavaScript.</p></noscript>
     <MacPlanner>
         <dl className="planner-method-grid">

@@ -1,6 +1,7 @@
 import type { Architecture, Evidence, Fact, ReleaseChannel, ResolverCatalog, RunnerImage, VersionInterval, XcodeRelease } from "./types.ts";
 
 const checkedOn = "2026-11-27";
+const runnerCheckedOn = "2026-11-28";
 const appleRequirements = "https://developer.apple.com/xcode/system-requirements/";
 const appleRevision = "sha256:273359a2e2982e880033ee66f51e64600306f041158b1f4e2d069f750294b5ea";
 const releasesApi = "https://xcodereleases.com/api/all.json";
@@ -9,8 +10,8 @@ const githubDocs = "https://docs.github.com/en/actions/how-tos/write-workflows/c
 const githubDocsRevision = "sha256:1bac14c0f85c657baea2c3dcf6860153c88df02f45f51fab630aadb7b3b19a82";
 const runnerRepository = "https://github.com/actions/runner-images";
 
-function evidence(url: string, revision: string, scope: string, completeness: Evidence["completeness"] = "complete"): Evidence {
-  return { url, revision, scope, completeness, checkedOn };
+function evidence(url: string, revision: string, scope: string, completeness: Evidence["completeness"] = "complete", reviewDate = checkedOn): Evidence {
+  return { url, revision, scope, completeness, checkedOn: reviewDate };
 }
 
 function fact<T>(value: T, ...sources: Evidence[]): Fact<T> {
@@ -79,6 +80,7 @@ type RunnerSpec = {
   family: "macos-15-arm64" | "macos-26-arm64" | "xcode-27-arm64";
   runsOn: "macos-15" | "macos-26" | "xcode-27";
   version: string; publishedOn: string; revision: string; host: string;
+  reviewDate?: string;
   currentAlias?: false;
   runtimes: readonly string[];
   bundles: readonly (readonly [releaseId: string, path: string, sdk: string])[];
@@ -95,29 +97,43 @@ const xcodesOnMacos15 = [
 ] as const;
 const xcode26_2 = [releaseId("26.2", "17C52"), "/Applications/Xcode_26.2.app", "26.2"] as const;
 const xcode26_3 = [releaseId("26.3", "17C529"), "/Applications/Xcode_26.3.app", "26.2"] as const;
+const novemberMacos15Bundles = [xcode26_3, xcode26_2, ...xcodesOnMacos15] as const;
+const novemberMacos26Bundles = [
+  [releaseId("26.6", "17F113"), "/Applications/Xcode_26.6.app", "26.5"],
+  [releaseId("26.5", "17F42"), "/Applications/Xcode_26.5.app", "26.5"],
+  [releaseId("26.4.1", "17E202"), "/Applications/Xcode_26.4.1.app", "26.4"],
+  xcode26_3, xcode26_2, xcodesOnMacos15[0], xcodesOnMacos15[1],
+] as const;
+const novemberXcode27Bundles = [
+  [releaseId("27.2", "27B52"), "/Applications/Xcode_27.2.app", "27.2"],
+  [releaseId("27.1", "27A9275"), "/Applications/Xcode_27.1.app", "27.1"],
+  [releaseId("27.0", "27A266a"), "/Applications/Xcode_27.app", "27.0"],
+] as const;
 
 type CatalogRunner = RunnerImage & { releaseTag: string; labelSource: Evidence; releaseSource: Evidence };
 
-function runner({ family, runsOn, version, publishedOn, revision, host, bundles, runtimes, currentAlias }: RunnerSpec): CatalogRunner {
+function runner({ family, runsOn, version, publishedOn, revision, host, bundles, runtimes, currentAlias, reviewDate }: RunnerSpec): CatalogRunner {
   const releaseTag = `${family}/${version.slice(0, version.lastIndexOf("."))}`;
   const url = `${runnerRepository}/blob/${revision}/images/macos/${family}-Readme.md`;
   const generator = `${runnerRepository}/blob/${revision}/images/macos/scripts/docs-gen/SoftwareReport.Xcode.psm1#L191-L240`;
-  const inventory = evidence(url, revision, `Published ${family} inventory for image ${version}`);
+  const runnerEvidence = (source: string, scope: string, completeness?: Evidence["completeness"]) =>
+    evidence(source, revision, scope, completeness, reviewDate);
+  const inventory = runnerEvidence(url, `Published ${family} inventory for image ${version}`);
   return {
     id: `${runsOn}-${version.replaceAll(".", "-")}`, imageVersion: version, runsOn,
     publishedOn, architecture: "arm64", inventory, releaseTag,
     ...(currentAlias === false ? { currentAlias } : {}),
     labelSource: evidence(githubDocs, githubDocsRevision, `Exact GitHub Actions ${runsOn} label and arm64 architecture`),
-    releaseSource: evidence(`${runnerRepository}/releases/tag/${releaseTag}`, revision, `GitHub Actions release for image ${version}`),
-    hostMacOS: fact(host, evidence(url, revision, "Host macOS version on the released image")),
+    releaseSource: runnerEvidence(`${runnerRepository}/releases/tag/${releaseTag}`, `GitHub Actions release for image ${version}`),
+    hostMacOS: fact(host, runnerEvidence(url, "Host macOS version on the released image")),
     bundles: bundles.map(([id, path, sdk]) => ({
       releaseId: id, path,
-      sources: [evidence(`${url}#xcode`, revision, "Installed Xcode build and literal bundle path")],
-      iosSdk: fact(sdk, evidence(`${url}#installed-sdks`, revision, "iPhoneOS SDK reported by this Xcode")),
+      sources: [runnerEvidence(`${url}#xcode`, "Installed Xcode build and literal bundle path")],
+      iosSdk: fact(sdk, runnerEvidence(`${url}#installed-sdks`, "iPhoneOS SDK reported by this Xcode")),
     })),
     iosRuntimes: fact(runtimes,
-      evidence(`${url}#installed-simulators`, revision, "Listed iOS OS versions across the image"),
-      evidence(generator, revision, "Release generator merges simulator inventory across Xcodes", "partial")),
+      runnerEvidence(`${url}#installed-simulators`, "Listed iOS OS versions across the image"),
+      runnerEvidence(generator, "Release generator merges simulator inventory across Xcodes", "partial")),
   };
 }
 
@@ -125,26 +141,17 @@ const images = [
   runner({
     family: "macos-15-arm64", runsOn: "macos-15", version: "20261118.0550.1", publishedOn: "2026-11-18",
     revision: "186066b10e735549f10370f053c1891445b20e96", host: "15.8.2",
-    bundles: [xcode26_3, xcode26_2, ...xcodesOnMacos15], runtimes: ["18.5", "18.6", "26.0.1", "26.1", "26.2"],
+    bundles: novemberMacos15Bundles, runtimes: ["18.5", "18.6", "26.0.1", "26.1", "26.2"],
   }),
   runner({
     family: "macos-26-arm64", runsOn: "macos-26", version: "20261117.0516.1", publishedOn: "2026-11-18",
     revision: "6ae22b7fe1e9897ad8220e69f154a603cbd4b0ab", host: "26.7.2",
-    bundles: [
-      [releaseId("26.6", "17F113"), "/Applications/Xcode_26.6.app", "26.5"],
-      [releaseId("26.5", "17F42"), "/Applications/Xcode_26.5.app", "26.5"],
-      [releaseId("26.4.1", "17E202"), "/Applications/Xcode_26.4.1.app", "26.4"],
-      xcode26_3, xcode26_2, xcodesOnMacos15[0], xcodesOnMacos15[1],
-    ], runtimes: ["26.2", "26.4.1", "26.5"],
+    bundles: novemberMacos26Bundles, runtimes: ["26.2", "26.4.1", "26.5"],
   }),
   runner({
     family: "xcode-27-arm64", runsOn: "xcode-27", version: "20261104.0337.1", publishedOn: "2026-11-04",
     revision: "a640aa125f7f4977939dcbd1fd671226a992813d", host: "27.0.1",
-    bundles: [
-      [releaseId("27.2", "27B52"), "/Applications/Xcode_27.2.app", "27.2"],
-      [releaseId("27.1", "27A9275"), "/Applications/Xcode_27.1.app", "27.1"],
-      [releaseId("27.0", "27A266a"), "/Applications/Xcode_27.app", "27.0"],
-    ], runtimes: ["27.0", "27.1", "27.2"],
+    bundles: novemberXcode27Bundles, runtimes: ["27.0", "27.1", "27.2"],
   }),
   runner({
     family: "macos-15-arm64", runsOn: "macos-15", version: "20260112.0107.1", publishedOn: "2026-01-13",
@@ -186,10 +193,36 @@ function freezeSnapshot<T>(value: T): Readonly<T> {
   return value;
 }
 
-// Retain this revision when publishing a reviewed successor. Archive entries by immutable ID and hash.
-export const XCODE_SNAPSHOT = freezeSnapshot({
+const november27Snapshot = freezeSnapshot({
   ...snapshot,
   contentHash: "0bf1fe0b46d80cb0439ab9b1ea5b411ca7d751f4643012c618fdb4b48c167a7e",
 });
 
-export const XCODE_SNAPSHOT_HISTORY = Object.freeze([XCODE_SNAPSHOT]);
+const november28Images = [
+  runner({
+    family: "macos-15-arm64", runsOn: "macos-15", version: "20261123.0558.1", publishedOn: "2026-11-24",
+    revision: "b52ff4a36c8bd9663b4940b46c89b2089c3cdcc7", host: "15.8.2", reviewDate: runnerCheckedOn,
+    bundles: novemberMacos15Bundles, runtimes: ["18.5", "18.6", "26.0.1", "26.1", "26.2"],
+  }),
+  runner({
+    family: "macos-26-arm64", runsOn: "macos-26", version: "20261123.0526.1", publishedOn: "2026-11-23",
+    revision: "6b127a4b8097744b1e1ecdae65ff148212d4923d", host: "26.7.2", reviewDate: runnerCheckedOn,
+    bundles: novemberMacos26Bundles, runtimes: ["26.2", "26.4.1", "26.5"],
+  }),
+  runner({
+    family: "xcode-27-arm64", runsOn: "xcode-27", version: "20261123.0387.2", publishedOn: "2026-11-24",
+    revision: "47e4e47888c992309cee867799c417dbb89598f6", host: "27.0.1", reviewDate: runnerCheckedOn,
+    bundles: novemberXcode27Bundles, runtimes: ["27.0", "27.1", "27.2"],
+  }),
+];
+
+export const XCODE_SNAPSHOT = freezeSnapshot({
+  ...snapshot,
+  id: "xcode-2026-11-28-v1",
+  checkedOn: runnerCheckedOn,
+  images: [...november28Images, ...images],
+  contentHash: "17dce7cb3e82ae16fe6a1a240e84d9489f9095044c8a265476d21a0092cdd480",
+});
+
+// Keep earlier reviewed evidence available to exact-snapshot imports and shares.
+export const XCODE_SNAPSHOT_HISTORY = Object.freeze([XCODE_SNAPSHOT, november27Snapshot]);

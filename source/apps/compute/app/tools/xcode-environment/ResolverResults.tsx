@@ -86,8 +86,8 @@ function conclusion(row: EnvironmentRow, intent: ResolverInput["intent"]) {
   if (intent === "build") return { title: "Build requirements match", detail: "Run your project on this environment to verify the build." };
   if (row.test === "true") return { title: "Build and simulator requirements match", detail: "Run your project’s tests on this environment to verify the destination." };
   if (row.test === "false") return { title: "Build requirements match", detail: nextCheck };
-  if (row.workflow?.iosRuntime) {
-    return { title: "Build requirements match", detail: `Verify the iOS ${row.workflow.iosRuntime} simulator runtime in Xcode ${row.workflow.xcodeVersion}.` };
+  if (row.workflow?.iosRuntime && checks.some(({ id, state }) => id === "simulator-image" && state === "true")) {
+    return { title: "Build requirements match", detail: `The runner inventory lists iOS ${row.workflow.iosRuntime}. Run the workflow to verify that Xcode ${row.workflow.xcodeVersion} can use it.` };
   }
   return { title: "Build requirements match", detail: nextCheck };
 }

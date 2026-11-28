@@ -1,8 +1,8 @@
 import { z } from "zod";
 import {
   ACTIONS, CONFIGURATIONS, DESTINATIONS, MAX_MICROS, MAX_TASKS, MODES, OPERATION_IDS, RELATIONS,
-  EMPTY_RUN_CONTROLS, compareTimings, formatSeconds, isXcodeVersion,
-  type ComparabilityControls, type RunControls, type TimingRow, type TimingRows,
+  EMPTY_RUN_CONTROLS, compareAverageTaskTime, compareTimings, formatSeconds, isXcodeVersion,
+  type ComparabilityControls, type RunControls, type TimingComparison, type TimingRow, type TimingRows,
 } from "./model.ts";
 
 export type TimingTransferRun = { rows: TimingRows; controls: RunControls };
@@ -169,15 +169,52 @@ function signed(value: number, formatValue: (value: number) => string = String) 
   return (value > 0 ? "+" : "") + formatValue(value);
 }
 
+function timingFinding({ rows, hasCandidate }: TimingComparison) {
+  if (!hasCandidate) return undefined;
+  const matched = rows.flatMap(({ operation, baseline, candidate, deltaMicros, deltaTasks }) =>
+    baseline && candidate && deltaMicros !== null && deltaTasks !== null
+      ? [{ operation, baseline, candidate, deltaMicros, deltaTasks }] : []);
+  const changed = matched.filter(({ deltaMicros, deltaTasks }) => deltaMicros !== 0 || deltaTasks !== 0);
+  changed.sort((a, b) => Math.abs(b.deltaMicros) - Math.abs(a.deltaMicros) || Math.abs(b.deltaTasks) - Math.abs(a.deltaTasks));
+  const first = changed[0];
+  if (!first) return matched.length ? "Matched operations show no change in aggregate task time or task count."
+    : "The summaries have no matching operation rows.";
+
+  const { operation, baseline, candidate, deltaMicros, deltaTasks } = first;
+  const change = Math.abs(deltaMicros);
+  const duration = `${formatSeconds(change)} aggregate task-second${change === 1_000_000 ? "" : "s"}`;
+  const aggregate = deltaMicros > 0 ? `${operation} added ${duration}.` : deltaMicros < 0 ? `${operation} recorded ${duration} less.`
+    : `${operation} recorded the same aggregate task time.`;
+  const taskDelta = Math.abs(deltaTasks);
+  const volume = deltaTasks ? `${taskDelta === 1 ? "One" : taskDelta} ${deltaTasks > 0 ? "more" : "fewer"} task${taskDelta === 1 ? "" : "s"} ran.`
+    : `Task count stayed at ${candidate.tasks}.`;
+  const averageChange = compareAverageTaskTime(baseline, candidate);
+  const average = averageChange === null ? "" : averageChange === 0 ? " Average time per task stayed flat."
+    : ` Average time per task ${averageChange > 0 ? "increased" : "decreased"}.`;
+  return `${aggregate} ${volume}${average}`;
+}
+
 export function timingMarkdown(input: TimingTransferInput) {
   const { source, report } = reportFor(input);
+  const finding = timingFinding(report);
   const lines = [
     "## Xcode Build Timing Summary", "",
-    ...(source ? ["**Synthetic demo data.**", ""] : []),
+    ...(source ? ["**Sample data.**", ""] : []),
+    ...(finding ? [`**Finding.** ${finding}`, ""] : []),
     "A is the baseline. B is the candidate when present. Aggregate task durations can overlap.", "",
+    `- A aggregate task time ${formatSeconds(report.totals.baseline.micros)} s across ${report.totals.baseline.tasks} tasks.`,
+  ];
+  if (report.totals.candidate) lines.push(`- B aggregate task time ${formatSeconds(report.totals.candidate.micros)} s across ${report.totals.candidate.tasks} tasks.`);
+  lines.push(report.elapsed.baselineMicros === null ? "- A elapsed time unknown."
+    : `- A independently entered elapsed time ${formatSeconds(report.elapsed.baselineMicros)} s.`);
+  if (report.hasCandidate) lines.push(report.elapsed.candidateMicros === null ? "- B elapsed time unknown."
+    : `- B independently entered elapsed time ${formatSeconds(report.elapsed.candidateMicros)} s.`);
+  if (report.elapsed.deltaMicros !== null) lines.push(`- Comparable elapsed change ${signed(report.elapsed.deltaMicros, formatSeconds)} s.`);
+  if (report.hasCandidate && report.controls.some(({ status }) => status !== "same")) lines.push("- Some build controls differ or remain unverified.");
+  lines.push("", "### Operation details", "",
     "| Operation | Presence | A tasks | B tasks | Δ tasks | A aggregate s | B aggregate s | Δ aggregate s | Δ vs A | A s/task | B s/task |",
     "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
-  ];
+  );
   for (const row of report.rows) {
     const cells = [
       row.operation, row.status, shown(row.baseline?.tasks), shown(row.candidate?.tasks), shown(row.deltaTasks, signed),
@@ -188,13 +225,6 @@ export function timingMarkdown(input: TimingTransferInput) {
     ];
     lines.push(`| ${cells.join(" | ")} |`);
   }
-  lines.push("", `- A aggregate task time ${formatSeconds(report.totals.baseline.micros)} s across ${report.totals.baseline.tasks} tasks.`);
-  if (report.totals.candidate) lines.push(`- B aggregate task time ${formatSeconds(report.totals.candidate.micros)} s across ${report.totals.candidate.tasks} tasks.`);
-  lines.push(report.elapsed.baselineMicros === null ? "- A elapsed time unknown."
-    : `- A independently entered elapsed time ${formatSeconds(report.elapsed.baselineMicros)} s.`);
-  if (report.hasCandidate) lines.push(report.elapsed.candidateMicros === null ? "- B elapsed time unknown."
-    : `- B independently entered elapsed time ${formatSeconds(report.elapsed.candidateMicros)} s.`);
-  if (report.elapsed.deltaMicros !== null) lines.push(`- Comparable elapsed change ${signed(report.elapsed.deltaMicros, formatSeconds)} s.`);
   lines.push("", "### Comparison controls", "", "| Control | A | B | Relationship |", "| --- | --- | --- | --- |");
   for (const control of report.controls) {
     lines.push(`| ${control.label} | ${control.baseline} | ${report.hasCandidate ? control.candidate : "—"} | ${report.hasCandidate ? control.status : "—"} |`);

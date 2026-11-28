@@ -154,6 +154,7 @@
 .planner-verdict-head strong { color: var(--planner-muted); font-size: .86rem; font-weight: 650; }
 .planner-verdict .planner-verdict-amount { margin: .1rem 0 0; color: var(--planner-text); font-size: clamp(1.9rem, 6vw, 3rem); font-weight: 740; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .planner-verdict-amount span { color: var(--planner-muted); font-size: .85rem; font-weight: 500; }
+.planner-verdict-amount .planner-winner-provenance { display: inline-block; border: 1px solid var(--planner-line); border-radius: .35rem; padding: .2rem .4rem; }
 .planner-breakeven { color: var(--planner-muted); }
 .planner-breakeven strong { color: var(--planner-text); font-variant-numeric: tabular-nums; }
 .planner-placeholder h2 { margin-block: .5rem; }
@@ -250,7 +251,7 @@
   .planner-root .tool-intro h1 { font-size: 2rem; }
   .planner-interactive { display: block; }
   .planner-interactive > :not(.planner-output), .planner-output > :not(.planner-comparison),
-  .planner-root .tool-header, .planner-root .tool-footer, .planner-method, .planner-handoff, .planner-verdict .tool-sample,
+  .planner-root .tool-header, .planner-root .tool-footer, .planner-method, .planner-handoff, .planner-verdict button,
   .planner-result .planner-text-button { display: none; }
   .planner-totals div, .planner-fit, .planner-verdict { background: transparent; color: #111; }
   .planner-timeline .planner-inflow { color: #111; }

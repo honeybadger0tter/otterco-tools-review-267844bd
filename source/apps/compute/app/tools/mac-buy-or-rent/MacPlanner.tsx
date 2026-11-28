@@ -4,8 +4,9 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { calculatePlan, getSnapshotFreshness, type PlanInput, type PlanOption } from "@/lib/compute/mac-buy-or-rent/engine";
 import { APPLE_ULTRA_QUOTE_ID, PUBLIC_QUOTES, PUBLIC_CONFIGURATION_CHOICES, PUBLIC_REGION_CHOICES, getPublicQuoteFreshness, publicQuoteOptions } from "@/lib/compute/mac-buy-or-rent/catalog";
 import { PILOT_LAUNCH_TARGET } from "@/lib/compute/early-access/public-terms";
-import { PILOT_MACHINE, PLANNER_OFFER_VERSION, pilotHandoff, pilotOptions, plannerOffers } from "@/lib/compute/mac-buy-or-rent/offer";
+import { PILOT_MACHINE, PILOT_MACHINE_ACCESSES, PLANNER_OFFER_VERSION, pilotHandoff, pilotOptions, plannerOffers } from "@/lib/compute/mac-buy-or-rent/offer";
 import { MAC_BUY_OR_RENT_PATH } from "@/lib/compute/mac-buy-or-rent/route";
+import { MEMORY_COST_HANDOFF_PREFIX, parseMemoryCostHandoff, type MemoryCostHandoff } from "@/lib/compute/memory-cost-handoff";
 import {
   MAX_IMPORT_BYTES, PLANNER_TIME_ZONES, encodePlannerExport, ledgerCsv, parsePlannerImport,
   parseShare, PlannerTransferError, prepareShare, type PlannerState,
@@ -33,14 +34,15 @@ function blankState(): PlannerState {
 }
 
 function example(): PlannerState {
-  const machine = { memoryGb: 96, storageGb: 1000, configuration: "Mac Studio M5 Ultra", accesses: ["ci" as const] };
+  const machine = { memoryGb: 96, storageGb: 1000, configuration: "Mac Studio M5 Ultra" };
+  const purchaseAccesses = PUBLIC_QUOTES.find(({ id }) => id === APPLE_ULTRA_QUOTE_ID)?.machine.accesses ?? ["local", "ci"] as const;
   return {
     ...blankState(),
     start: "2027-02-01", end: "2027-08-01", requirements: { access: "ci", minMemoryGb: 96 },
     options: [
-      { id: "example-purchase", kind: "purchase", label: "Buy a 96 GB Mac Studio", machine, currency: "USD", sourceKind: "synthetic",
+      { id: "example-purchase", kind: "purchase", label: "Buy a 96 GB Mac Studio", machine: { ...machine, accesses: [...purchaseAccesses] }, currency: "USD", sourceKind: "synthetic",
         purchase: { price: "5499", date: "2027-02-01" }, resale: { amount: "1000", date: "2027-08-01" } },
-      { id: "example-fixed", kind: "fixed", label: "Six-month Mac Studio rental", machine, currency: "USD", sourceKind: "synthetic",
+      { id: "example-fixed", kind: "fixed", label: "Six-month Mac Studio rental", machine: { ...machine, accesses: [...PILOT_MACHINE_ACCESSES] }, currency: "USD", sourceKind: "synthetic",
         fixed: { termMonths: 6, signingDate: "2027-02-01", payments: [
           { amount: "3147", monthsAfterSigning: 0 }, { amount: "2247", monthsAfterSigning: 1 },
         ] } },
@@ -192,6 +194,12 @@ function showField(id: string, fieldName?: string) {
   (field || editor.querySelector("summary"))?.focus();
 }
 
+function removeFragment() {
+  if (location.hash.startsWith("#plan=") || location.hash.startsWith(MEMORY_COST_HANDOFF_PREFIX)) {
+    history.replaceState(history.state, "", MAC_BUY_OR_RENT_PATH);
+  }
+}
+
 export default function MacPlanner({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PlannerState>(blankState);
   const [compared, setCompared] = useState(false);
@@ -202,6 +210,8 @@ export default function MacPlanner({ children }: { children: ReactNode }) {
   const [notice, setNotice] = useState("");
   const [issue, setIssue] = useState("");
   const [preview, setPreview] = useState<ReturnType<typeof prepareShare> | null>(null);
+  const [incomingMemoryTarget, setIncomingMemoryTarget] = useState<MemoryCostHandoff | null>(null);
+  const [modeledMemoryTarget, setModeledMemoryTarget] = useState<boolean>(false);
   const editRevision = useRef(0);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const exampleButton = useRef<HTMLButtonElement>(null);
@@ -225,9 +235,8 @@ export default function MacPlanner({ children }: { children: ReactNode }) {
     setPreview(null);
     setNotice("");
     setIssue("");
-  }
-  function removeFragment() {
-    if (location.hash.startsWith("#plan=")) history.replaceState(history.state, "", MAC_BUY_OR_RENT_PATH);
+    setIncomingMemoryTarget(null);
+    setModeledMemoryTarget(false);
   }
   function reset() {
     replace(blankState(), "blank");
@@ -237,6 +246,26 @@ export default function MacPlanner({ children }: { children: ReactNode }) {
   }
   useEffect(() => {
     function readFragment() {
+      if (location.hash.startsWith(MEMORY_COST_HANDOFF_PREFIX)) {
+        const target = parseMemoryCostHandoff(location.hash);
+        if (!target) {
+          setIncomingMemoryTarget(null);
+          setIssue("This Memory Planner target link is invalid.");
+          return;
+        }
+        setIssue("");
+        if (editRevision.current === 0) {
+          editRevision.current++;
+          setState((previous) => ({
+            ...previous, requirements: { ...previous.requirements, minMemoryGb: target.minimumMemoryGb },
+          }));
+          setMode("custom");
+          setModeledMemoryTarget(true);
+          removeFragment();
+        } else setIncomingMemoryTarget(target);
+        return;
+      }
+      setIncomingMemoryTarget(null);
       if (!location.hash.startsWith("#plan=")) return;
       editRevision.current++;
       try {
@@ -251,6 +280,7 @@ export default function MacPlanner({ children }: { children: ReactNode }) {
         setPurpose("");
         setRentalRequested(false);
         setPreview(null);
+        setModeledMemoryTarget(false);
         setNotice("Shared settings loaded. Add your own usage schedule and quotes to complete the comparison.");
         setIssue(unavailableSnapshotIds.length ? "Some snapshots in this link are unavailable. See Public prices and sources in the guide." : "");
       } catch (error) {
@@ -289,12 +319,28 @@ export default function MacPlanner({ children }: { children: ReactNode }) {
     ],
   }), [state, considerPilot, offerSigningDate]);
   const result = useMemo(() => compared ? calculatePlan(input, { asOf: new Date().toISOString().slice(0, 10) }) : null, [compared, input]);
+  const canRemoveSampleOptions = mode === "custom" && state.options.some(({ sourceKind }) => sourceKind === "synthetic");
   const rentalRowId = result && pilotHandoff(input, result, "xcode")
     ? result.rankedIds.find((id) => input.options.some((option) => option.id === id && option.sourceKind === "offer")) : undefined;
   const handoff = result && rentalRowId && pilotHandoff(input, result, purpose);
-  const requirement = <K extends keyof PlanInput["requirements"]>(key: K, value: PlanInput["requirements"][K]) =>
+  const requirement = <K extends keyof PlanInput["requirements"]>(key: K, value: PlanInput["requirements"][K]) => {
+    if (key === "minMemoryGb") setModeledMemoryTarget(false);
     update({ requirements: { ...state.requirements, [key]: value } });
+  };
   const timeFieldType = (value: string) => value.includes("T") ? "datetime-local" : "date";
+  const focusMemoryTarget = () => showField("planner-more-requirements", "Minimum memory (GB)");
+
+  function dismissMemoryTarget() {
+    setIncomingMemoryTarget(null);
+    if (location.hash.startsWith(MEMORY_COST_HANDOFF_PREFIX)) removeFragment();
+  }
+
+  function applyMemoryTarget(target: MemoryCostHandoff) {
+    requirement("minMemoryGb", target.minimumMemoryGb);
+    setModeledMemoryTarget(true);
+    dismissMemoryTarget();
+    requestAnimationFrame(focusMemoryTarget);
+  }
 
   function compare() {
     setCompared(true);
@@ -309,6 +355,15 @@ export default function MacPlanner({ children }: { children: ReactNode }) {
   function addOption(quote: PlanOption, fieldName?: string) {
     update({ options: [...state.options, quote] });
     requestAnimationFrame(() => showField(quote.id, fieldName));
+  }
+
+  function removeSampleOptions() {
+    update({ options: state.options.filter(({ sourceKind }) => sourceKind !== "synthetic") });
+    setNotice("Sample options removed.");
+    requestAnimationFrame(() => {
+      if (result && !result.errors.length) resultHeading.current?.focus({ preventScroll: true });
+      else showField("planner-add", "Option type");
+    });
   }
 
   function copyPublicQuote(snapshotId: string) {
@@ -354,6 +409,18 @@ export default function MacPlanner({ children }: { children: ReactNode }) {
             <TimeField label="Project ends" hint="First day you no longer need the Mac." type={timeFieldType(state.end)} value={state.end} change={(end) => update({ end })} />
             <Pick label="Access" value={state.requirements.access} choices={ACCESS_CHOICES} change={(v) => requirement("access", v as PlanInput["requirements"]["access"])} />
           </div>
+          {incomingMemoryTarget && <section className="planner-inset" aria-labelledby="planner-memory-target-heading">
+            <h3 id="planner-memory-target-heading">Memory Planner target</h3>
+            <p>{incomingMemoryTarget.minimumMemoryGb} GB minimum, based on a modeled lower bound.</p>
+            <div className="planner-action-bar">
+              <button className="planner-button" type="button" onClick={() => applyMemoryTarget(incomingMemoryTarget)}>Apply memory target</button>
+              <button className="planner-text-button" type="button" onClick={dismissMemoryTarget}>Dismiss memory target</button>
+            </div>
+          </section>}
+          {modeledMemoryTarget && <p className="planner-source-line">
+            <strong>{state.requirements.minMemoryGb} GB minimum</strong> from Memory Planner, based on a modeled lower bound. A whole-run measurement may require more memory.
+            {" "}<button className="planner-text-button" type="button" onClick={focusMemoryTarget}>Edit memory target</button>
+          </p>}
           <div className="planner-start-actions">
             <div className="planner-add" id="planner-add">
               <Pick label="Option type" value={newKind} choices={CHOICES} change={(kind) => { setNewKind(kind); setMode("custom"); }} />
@@ -374,7 +441,7 @@ export default function MacPlanner({ children }: { children: ReactNode }) {
           </div>
           <p className="tool-local-note">Processed in your browser</p>
           <div className="planner-project-controls">
-            <details className="planner-inset">
+            <details className="planner-inset" id="planner-more-requirements">
               <summary>More requirements</summary>
               <div className="planner-grid">
                 <DecimalField label="Minimum memory (GB)" hint="Zero leaves memory flexible." value={String(state.requirements.minMemoryGb)} change={(v) => requirement("minMemoryGb", Number(v))} />
@@ -400,6 +467,8 @@ export default function MacPlanner({ children }: { children: ReactNode }) {
         </section>
         {state.options.length > 0 && <section className="planner-options" aria-labelledby="quotes-heading">
           <h2 id="quotes-heading">Your Macs and quotes</h2>
+          {canRemoveSampleOptions && (!result || result.errors.length > 0) &&
+            <button className="planner-text-button" type="button" onClick={removeSampleOptions}>Remove sample options</button>}
           {state.options.map((quote) => <QuoteFields key={quote.id} quote={quote}
             change={(item) => update({ options: state.options.map((row) => row.id === item.id ? item : row) })}
             remove={() => update({ options: state.options.filter((row) => row.id !== quote.id) })}
@@ -423,6 +492,7 @@ export default function MacPlanner({ children }: { children: ReactNode }) {
           <h2 id="comparison-heading" ref={resultHeading} tabIndex={-1}>Comparison</h2>
           <PlannerResults result={result} options={input.options} sample={mode === "sample"} projectStart={state.start} projectEnd={state.end}
             clearSample={reset}
+            removeSampleOptions={canRemoveSampleOptions ? removeSampleOptions : undefined}
             includeRental={rentalRequested}
             editOption={showField} rentalRowId={rentalRowId}
             rentalHandoff={<div className="planner-handoff">
@@ -435,6 +505,7 @@ export default function MacPlanner({ children }: { children: ReactNode }) {
           />
           {!result.errors.length && <p className="planner-source-line">
             {plannerDate(state.start)} to {plannerDate(state.end)} · {state.timeZone.replaceAll("_", " ")} · {state.requirements.minMemoryGb ? `${state.requirements.minMemoryGb} GB minimum` : "No minimum memory"} · {ACCESS_CHOICES.find(([key]) => key === state.requirements.access)?.[1]}
+            {modeledMemoryTarget && " · Memory Planner target based on a modeled lower bound"}
           </p>}
         </section>}
         {!result && <section className="tool-result-card planner-placeholder" aria-label="Comparison">

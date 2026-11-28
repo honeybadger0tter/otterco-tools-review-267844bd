@@ -72,6 +72,13 @@ export function formatSeconds(micros: number) {
   return (micros / 1_000_000).toFixed(6).replace(/(\.\d{3}\d*?)0+$/, "$1");
 }
 
+export function compareAverageTaskTime(baseline: TimingRow, candidate: TimingRow) {
+  if (!baseline.tasks || !candidate.tasks) return null;
+  const a = BigInt(baseline.micros) * BigInt(candidate.tasks);
+  const b = BigInt(candidate.micros) * BigInt(baseline.tasks);
+  return b > a ? 1 : b < a ? -1 : 0;
+}
+
 function total(rows: TimingRows): Totals {
   return rows.reduce((sum, row) => ({ tasks: sum.tasks + row.tasks, micros: sum.micros + row.micros }), { tasks: 0, micros: 0 });
 }

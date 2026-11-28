@@ -241,7 +241,7 @@ export function benchmarkMarkdown(report: BenchmarkIssueReport) {
   const safe = validatedReport(report);
   const lines = [
     "## llama-bench comparison", "",
-    ...(safe.source ? ["**Synthetic demo data.**", ""] : []),
+    ...(safe.source ? ["**Sample data.**", ""] : []),
     "Aggregate issue report. Repeat counts and ranges describe the selected results.", "",
     `- Result ${statusLabels[safe.status]}`,
     `- Tested factor ${FACTOR_LABELS[safe.factor]}`,

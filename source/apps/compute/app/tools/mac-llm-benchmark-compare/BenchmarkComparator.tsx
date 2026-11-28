@@ -226,7 +226,7 @@ export default function BenchmarkComparator() {
     {shared && <SharedBenchmarkReport report={shared} actions={reportActions} resultHeading={worksheetFocus.result} onClearSample={sampleReport ? clearWorksheet : undefined} />}
     {!a && b && <p className="bench-notice">Run B is ready. Add a baseline in Run A to compare the rows.</p>}
     {a && compared && <>
-      <BenchmarkResults a={a} b={b} comparison={compared} resultHeading={worksheetFocus.result} onClearSample={demo ? clearWorksheet : undefined} actions={reportActions} controls={b && <div className="bench-factor">
+      <BenchmarkResults a={a} b={b} comparison={compared} resultHeading={worksheetFocus.result} onClearSample={demo ? clearWorksheet : undefined} onFactorChange={setFactor} actions={reportActions} controls={b && <div className="bench-factor">
         <label className="bench-field"><span>Factor you intended to test</span>
           <select value={factor} onChange={(event) => {
             const next = event.currentTarget.value;

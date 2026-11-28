@@ -9,6 +9,7 @@ import {
   encodeMemoryExperiment, MAX_MEMORY_IMPORT_BYTES, parseMemoryExperiment, parseMemoryShare, prepareMemoryShare,
   recomputeMemoryShare, reproductionMarkdown, sameMemorySnapshot,
 } from "@/lib/compute/llm-context-memory/transfer";
+import { modeledMemoryLowerBoundGb } from "@/lib/compute/memory-cost-handoff";
 import { SampleData } from "../ToolShell";
 import MemoryFields, { Check, Field, MemoryAmount } from "./MemoryFields";
 import { CostComparison, MemoryInquiry } from "./MemoryHandoffs";
@@ -77,6 +78,7 @@ export default function MemoryPlanner() {
   const customMinimumBytes = customSubtotal !== undefined && plan?.allowanceBytes !== undefined
     ? customSubtotal + plan.allowanceBytes : undefined;
   const costMinimumBytes = minimumBytes ?? customMinimumBytes;
+  const costLowerBoundGb = costMinimumBytes === undefined ? null : modeledMemoryLowerBoundGb(costMinimumBytes);
   const comparisonBudgetBytes = plan?.hostBytes !== undefined && plan.hostBytes < comparisonCapacityBytes && plan.allowanceBytes !== undefined
     ? comparisonCapacityBytes - plan.allowanceBytes : 0;
   const comparisonContext = plan?.custom?.sweep.filter(({ artifactAndCache }) =>
@@ -345,8 +347,8 @@ export default function MemoryPlanner() {
             </details>} />
         </section>
         {feedback}
-        {costMinimumBytes !== undefined && Number.isSafeInteger(costMinimumBytes) &&
-          <CostComparison key={`${custom ? "custom" : "reviewed"}-${costMinimumBytes}`} minimumBytes={costMinimumBytes} custom={custom} copy={copy} />}
+        {costLowerBoundGb !== null && !plan.errors.length &&
+          <CostComparison key={`${custom ? "custom" : "reviewed"}-${costMinimumBytes}`} lowerBoundGb={costLowerBoundGb} custom={custom} copy={copy} />}
         {minimumBytes !== undefined && plan?.hostBytes !== undefined && <MemoryInquiry
           hostBytes={plan.hostBytes} minimumBytes={minimumBytes} observedPeakBytes={peakBytes ?? undefined} />}
       </div>}

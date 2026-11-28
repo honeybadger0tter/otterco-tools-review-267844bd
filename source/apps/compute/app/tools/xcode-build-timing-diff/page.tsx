@@ -8,7 +8,7 @@ import "./timing.css";
 
 const toolName = "Xcode Build Timing Diff";
 const title = toolName + " | OtterCo Compute";
-const description = "Compare Xcode build operations and copy the result into a pull request.";
+const description = "Compare Xcode task counts and recorded durations, then copy the findings into a pull request.";
 const canonical = COMPUTE_ORIGIN + XCODE_TIMING_PATH;
 const incrementalGuide = "https://developer.apple.com/documentation/xcode/improving-the-speed-of-incremental-builds";
 const timelineGuide = "https://developer.apple.com/videos/play/wwdc2022/110364/";
