@@ -1,6 +1,6 @@
 # OtterCo Compute engineering tools
 
-This package captures local review snapshot a193ee6c, built from revision 06254edd13b897ad57f9c9c3cf9091db923b2fe8 and the latest review changes. It includes all five updated tools, the shared tools index, selected source, and the runnable catalog freshness check.
+This package captures local review snapshot 2bf3a6ff, built from revision 06254edd13b897ad57f9c9c3cf9091db923b2fe8 and the latest review changes. It includes all five updated tools, the shared tools index, selected source, and the runnable catalog freshness check.
 
 ## Open the preview
 
@@ -32,7 +32,7 @@ The included tests cover freshness boundaries and agreement across the five offe
 | --- | --- |
 | Mac Buy-or-Rent Planner | Choose **Try an example** to see the six-month cost trade-off and the resale break-even. Try adding a real quote to see sample provenance beside the result and **Remove sample options**. Published estimates show when to confirm delivery and setup. |
 | Xcode Environment Resolver | Use **Check my Mac** for a local setup. In the **Simulator test** example, compare the Build and Simulator statuses and find the dated runner beside **Copy verification workflow**. **Guide** includes two dated runner checks. |
-| Mac LLM Memory Planner | Choose **Try an example** to estimate a custom 70B-size model. The context chart crosses the 60 GiB planning budget. Open **Prepare a cost comparison** to confirm the minimum you want to compare in Buy-or-Rent. Reviewed presets can accept a measured peak. |
+| Mac LLM Memory Planner | Choose **Try an example** to estimate a custom 70B-size model. Open **Prepare a cost comparison** and **Why 51 GB?** to see what goes into the default minimum. At 65,536 tokens, the application suggests 61 GB for Mac comparison, so a 64 GB Mac still meets the memory requirement. **Try 96 GB** uses the advertised Mac memory tier. Reviewed presets can accept a measured peak. |
 | Xcode Build Timing Diff | Choose **Try an example** to see the operations that changed and **Copy Markdown for PR**. **Operation details** retains unchanged operations and precise timings. **Add elapsed times** opens the measurement fields. |
 | Mac LLM Benchmark Comparator | Choose **Try an example** to compare throughput, observed ranges, and repeat measurements on one scale. Use **Run settings and checks** to inspect the conditions or **Copy comparison for an issue** to share the result. |
 

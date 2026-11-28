@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { LLM_MEMORY_SNAPSHOT } from "@/lib/compute/llm-context-memory/catalog";
-import type { ContextEstimate, CustomContextEstimate, LogicalContextEstimate, MemoryInput, MemoryPlannerResult, MemoryUnit, ObservationField, ObservationResult } from "@/lib/compute/llm-context-memory/types";
+import type { ContextEstimate, CustomContextEstimate, LogicalContextEstimate, MemoryPlannerResult, MemoryUnit, ObservationField, ObservationResult } from "@/lib/compute/llm-context-memory/types";
 
 const count = new Intl.NumberFormat("en-US");
 const decimals = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -224,7 +224,7 @@ function CustomContextLimit({ result, apply }: { result: MemoryPlannerResult; ap
 export default function MemoryResults({ result, unit, sample, apply, openMeasurement, capacityComparison, nextSteps, reportActions }: {
   result: MemoryPlannerResult; unit: MemoryUnit; sample: boolean; apply: (row: LogicalContextEstimate) => void;
   openMeasurement: () => void; nextSteps?: ReactNode; reportActions?: ReactNode;
-  capacityComparison?: { capacity: MemoryInput; totalTokens: number; headroomBytes: number; apply: () => void };
+  capacityComparison?: { advertisedMemoryGb: number; totalTokens: number; headroomBytes: number; apply: () => void };
 }) {
   if (result.errors.length) return <div className="memory-alert" role="alert">
     <strong>Check the planner inputs</strong>
@@ -251,13 +251,13 @@ export default function MemoryResults({ result, unit, sample, apply, openMeasure
       </div>
       {capacityComparison && <section className="memory-inset memory-capacity-option" aria-labelledby="memory-capacity-option-heading">
         <h3 id="memory-capacity-option-heading">Try more unified memory</h3>
-        <p>At <strong>{capacityComparison.capacity.value} {capacityComparison.capacity.unit}</strong>, model storage and logical cache at
+        <p>On a <strong>{capacityComparison.advertisedMemoryGb} GB Mac</strong>, estimated model storage and logical cache at
           {" "}<strong>{formatTokens(capacityComparison.totalTokens)} tokens</strong>
           {capacityComparison.headroomBytes === 0 ? " reach the planning budget" : <>
             {" are "}<strong><BudgetDifference difference={capacityComparison.headroomBytes} unit={unit} /></strong>
           </>} with the same OS and app allowance.</p>
         <button type="button" className="memory-button memory-secondary" onClick={capacityComparison.apply}>
-          Try {capacityComparison.capacity.value} {capacityComparison.capacity.unit}
+          Try {capacityComparison.advertisedMemoryGb} GB
         </button>
       </section>}
       {nextSteps}

@@ -9,7 +9,7 @@ import {
   encodeMemoryExperiment, MAX_MEMORY_IMPORT_BYTES, parseMemoryExperiment, parseMemoryShare, prepareMemoryShare,
   recomputeMemoryShare, reproductionMarkdown, sameMemorySnapshot,
 } from "@/lib/compute/llm-context-memory/transfer";
-import { modeledMemoryLowerBoundGb } from "@/lib/compute/memory-cost-handoff";
+import { MAC_MEMORY_BYTES_PER_GB, modeledMemoryLowerBoundGb } from "@/lib/compute/memory-cost-handoff";
 import { SampleData } from "../ToolShell";
 import MemoryFields, { Check, Field, MemoryAmount } from "./MemoryFields";
 import { CostComparison, MemoryInquiry } from "./MemoryHandoffs";
@@ -17,8 +17,8 @@ import MemoryResults, { formatTokens } from "./MemoryResults";
 
 const defaultModel = "llama-3-2-1b-instruct-4bit";
 const defaultRuntime = "mlx-lm-0-32-2-mlx-0-32-5";
-const comparisonCapacity = { value: 96, unit: "GB" } as const;
-const comparisonCapacityBytes = comparisonCapacity.value * 1_000_000_000;
+const comparisonCapacity = { value: 96, unit: "GiB" } as const;
+const comparisonCapacityBytes = comparisonCapacity.value * MAC_MEMORY_BYTES_PER_GB;
 const blank: PlannerInput = {
   modelId: defaultModel, runtimeId: defaultRuntime,
   capacity: { value: 16, unit: "GiB" }, allowance: { value: 4, unit: "GiB" },
@@ -73,12 +73,15 @@ export default function MemoryPlanner() {
   const custom = input.modelId === CUSTOM_DENSE_MODEL_ID;
   const plan = useMemo(() => planned ? calculateMemoryPlan(input, LLM_MEMORY_SNAPSHOT, observation) : null, [input, observation, planned]);
   const current = plan?.current;
-  const minimumBytes = current && plan?.allowanceBytes !== undefined ? current.persistentBytes + plan.allowanceBytes : undefined;
+  const reserveBytes = plan?.allowanceBytes;
+  const minimumBytes = current && reserveBytes !== undefined ? current.persistentBytes + reserveBytes : undefined;
   const customSubtotal = plan?.custom?.current.artifactAndCache?.bytes;
-  const customMinimumBytes = customSubtotal !== undefined && plan?.allowanceBytes !== undefined
-    ? customSubtotal + plan.allowanceBytes : undefined;
+  const customMinimumBytes = customSubtotal !== undefined && reserveBytes !== undefined ? customSubtotal + reserveBytes : undefined;
   const costMinimumBytes = minimumBytes ?? customMinimumBytes;
   const costLowerBoundGb = costMinimumBytes === undefined ? null : modeledMemoryLowerBoundGb(costMinimumBytes);
+  const costModel = plan?.artifact ?? plan?.custom?.file;
+  const allocatedCacheBytes = current?.allocatedKvBytes ?? undefined;
+  const costCacheBytes = allocatedCacheBytes ?? current?.logicalKvBytes ?? plan?.custom?.current.logicalKvBytes;
   const comparisonBudgetBytes = plan?.hostBytes !== undefined && plan.hostBytes < comparisonCapacityBytes && plan.allowanceBytes !== undefined
     ? comparisonCapacityBytes - plan.allowanceBytes : 0;
   const comparisonContext = plan?.custom?.sweep.filter(({ artifactAndCache }) =>
@@ -324,7 +327,7 @@ export default function MemoryPlanner() {
           </div>
           <MemoryResults result={plan} unit={input.capacity.unit} sample={source === "sample"} apply={applyContext} openMeasurement={openMeasurement}
             capacityComparison={comparisonContext?.artifactAndCache && {
-              capacity: comparisonCapacity,
+              advertisedMemoryGb: comparisonCapacity.value,
               totalTokens: comparisonContext.totalTokens,
               headroomBytes: comparisonBudgetBytes - comparisonContext.artifactAndCache.bytes,
               apply: () => {
@@ -347,8 +350,11 @@ export default function MemoryPlanner() {
             </details>} />
         </section>
         {feedback}
-        {costLowerBoundGb !== null && !plan.errors.length &&
-          <CostComparison key={`${custom ? "custom" : "reviewed"}-${costMinimumBytes}`} lowerBoundGb={costLowerBoundGb} custom={custom} copy={copy} />}
+        {costLowerBoundGb !== null && costMinimumBytes !== undefined && costModel &&
+          costCacheBytes !== undefined && reserveBytes !== undefined && !plan.errors.length &&
+          <CostComparison key={`${custom ? "custom" : "reviewed"}-${costMinimumBytes}`} lowerBoundGb={costLowerBoundGb} copy={copy}
+            breakdown={{ model: costModel, cacheBytes: costCacheBytes, cacheAllocated: allocatedCacheBytes !== undefined,
+              reserveBytes, totalBytes: costMinimumBytes }} />}
         {minimumBytes !== undefined && plan?.hostBytes !== undefined && <MemoryInquiry
           hostBytes={plan.hostBytes} minimumBytes={minimumBytes} observedPeakBytes={peakBytes ?? undefined} />}
       </div>}

@@ -1,5 +1,7 @@
 export const MEMORY_COST_HANDOFF_PREFIX = "#memory-target=";
 export const MAX_MEMORY_COST_TARGET_GB = 65_536;
+// A Mac's advertised unified-memory GB correspond to GiB of installed memory.
+export const MAC_MEMORY_BYTES_PER_GB = 2 ** 30;
 
 export type MemoryCostHandoff = {
   version: 1;
@@ -13,7 +15,7 @@ function validMemoryTarget(gb: number) {
 
 export function modeledMemoryLowerBoundGb(bytes: number) {
   if (!Number.isSafeInteger(bytes) || bytes <= 0) return null;
-  const gb = Math.ceil(bytes / 1_000_000_000);
+  const gb = Math.ceil(bytes / MAC_MEMORY_BYTES_PER_GB);
   return validMemoryTarget(gb) ? gb : null;
 }
 
