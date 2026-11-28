@@ -108,12 +108,19 @@ export default function ResolverResults({ result, intent, applyAlternative, veri
   </>;
   if (!result.rows.length) return <><p role="status">No environments match these settings.</p>{utilities}</>;
   const outcome = result.selected && conclusion(result.selected, intent);
+  const image = result.selected?.image;
   const alternative = result.alternatives[0];
   return <>
     <div className="resolver-verdict tool-result-card">
       <div role="status">
         <h3>{outcome?.title ?? "Compare the documented environments"}</h3>
         {outcome?.detail && <p>{outcome.detail}</p>}
+        {image && <p id="resolver-verdict-runner" className="resolver-muted">
+          <code>{image.runsOn}</code> · Released <time dateTime={image.publishedOn}>{formatReleaseDate(image.publishedOn)}</time>
+          {" · "}<a href={image.inventory.url} target="_blank" rel="noreferrer">
+            Inventory checked <time dateTime={image.inventory.checkedOn}>{formatReleaseDate(image.inventory.checkedOn)}</time>
+          </a>
+        </p>}
       </div>
       {result.selected && intent === "test" && <dl className="resolver-verdict-statuses">
         <div><dt>Build</dt><dd><Status value={result.selected.build} /></dd></div>

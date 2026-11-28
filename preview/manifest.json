@@ -3,27 +3,27 @@
   "pages": {
     "/tools": {
       "file": "tools.html",
-      "csp": "default-src 'none'; script-src 'self' 'nonce-ad5b71e7-6929-4f78-8abc-908823193f10'; worker-src 'none'; connect-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      "csp": "default-src 'none'; script-src 'self' 'nonce-358f6095-bb92-48bf-9b89-b8ef7523e531'; worker-src 'none'; connect-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     },
     "/tools/mac-buy-or-rent": {
       "file": "mac-buy-or-rent.html",
-      "csp": "default-src 'none'; script-src 'self' 'nonce-3a5e95d6-6823-4151-93a7-9a763b33f6b7'; worker-src 'none'; connect-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      "csp": "default-src 'none'; script-src 'self' 'nonce-cfefee2b-6cda-4051-bd9c-2555bad4438c'; worker-src 'none'; connect-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     },
     "/tools/xcode-environment": {
       "file": "xcode-environment.html",
-      "csp": "default-src 'none'; script-src 'self' 'nonce-a8d93828-cc00-4b31-916d-2bfadf26731c'; worker-src 'none'; connect-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      "csp": "default-src 'none'; script-src 'self' 'nonce-55a17424-1528-49cd-9258-72b4e93af721'; worker-src 'none'; connect-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     },
     "/tools/llm-context-memory": {
       "file": "llm-context-memory.html",
-      "csp": "default-src 'none'; script-src 'self' 'nonce-b5a60496-57f0-4a3f-9abe-25f4ba032ef3'; worker-src 'none'; connect-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      "csp": "default-src 'none'; script-src 'self' 'nonce-d1ebb6d4-f1f4-4366-a18e-72483f35b5ed'; worker-src 'none'; connect-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     },
     "/tools/xcode-build-timing-diff": {
       "file": "xcode-build-timing-diff.html",
-      "csp": "default-src 'none'; script-src 'self' 'nonce-ff676165-bd5f-4ca3-8861-b5f281fd2ee1'; worker-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      "csp": "default-src 'none'; script-src 'self' 'nonce-155aeae9-e812-4e79-b3e9-3ec16c7185eb'; worker-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     },
     "/tools/mac-llm-benchmark-compare": {
       "file": "mac-llm-benchmark-compare.html",
-      "csp": "default-src 'none'; script-src 'self' 'nonce-a7997d97-ab86-4a8e-851f-455f0c73f052'; worker-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      "csp": "default-src 'none'; script-src 'self' 'nonce-e19652bb-faa9-4ec6-9755-7d05222e9fca'; worker-src 'self'; connect-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     }
   },
   "assets": [
@@ -32,14 +32,14 @@
     "/_next/static/chunks/730-e4f56a3de3b94190.js",
     "/_next/static/chunks/87c73c54-7509db2311493773.js",
     "/_next/static/chunks/895.ab93c8d68269e21f.js",
-    "/_next/static/chunks/app/tools/llm-context-memory/page-5693c0fa1de53414.js",
-    "/_next/static/chunks/app/tools/mac-buy-or-rent/page-0d4424d3f2205b65.js",
-    "/_next/static/chunks/app/tools/mac-llm-benchmark-compare/page-fe12f9472cdf60e7.js",
-    "/_next/static/chunks/app/tools/xcode-build-timing-diff/page-c602fbca74d8cc42.js",
-    "/_next/static/chunks/app/tools/xcode-environment/page-5981665045b84f26.js",
-    "/_next/static/chunks/main-app-ee2a946c10eae9a4.js",
+    "/_next/static/chunks/app/tools/llm-context-memory/page-c98a5e4fc122e149.js",
+    "/_next/static/chunks/app/tools/mac-buy-or-rent/page-f898a2eebe756cb1.js",
+    "/_next/static/chunks/app/tools/mac-llm-benchmark-compare/page-fdc65cb0b1b3b29f.js",
+    "/_next/static/chunks/app/tools/xcode-build-timing-diff/page-44a29a65527e7174.js",
+    "/_next/static/chunks/app/tools/xcode-environment/page-43368133902b50a5.js",
+    "/_next/static/chunks/main-app-7ea64f2015b45e51.js",
     "/_next/static/chunks/polyfills-42372ed130431b0a.js",
-    "/_next/static/chunks/webpack-db7b8b37d1e5b17a.js",
+    "/_next/static/chunks/webpack-ebe2be20aff572a0.js",
     "/_next/static/css/0644d91a7a28cad1.css",
     "/_next/static/css/1392a56977843859.css",
     "/_next/static/css/1601bb3c2de8cdc5.css",
@@ -49,5 +49,5 @@
     "/_next/static/css/999b14cb95c57cdb.css",
     "/_next/static/css/f7f43ff82a43ccef.css"
   ],
-  "sourceSnapshot": "2bf3a6ff08cc1a864b5eb028d80df500b28b869c501645fda02b48db9b90dfa3"
+  "sourceSnapshot": "38da8b17bfeac58ed3cf4c38132347631c930b6bdf3042781d617ff42dc2e8f0"
 }

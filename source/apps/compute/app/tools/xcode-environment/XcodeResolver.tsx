@@ -218,8 +218,11 @@ export default function XcodeResolver() {
 
   const verification = yaml && candidate?.image && candidate.workflow && <div className="resolver-verification">
     <div className="resolver-actions">
-      <p id="resolver-verification-runner" className="resolver-muted"><code>{candidate.workflow.runsOn}</code> · {formatReleaseDate(candidate.image.publishedOn)}</p>
-      <button type="button" className="resolver-button resolver-primary" aria-describedby="resolver-verification-runner"
+      {candidate.id !== result?.selected?.id && <p id="resolver-verification-runner" className="resolver-muted">
+        Workflow runner <code>{candidate.workflow.runsOn}</code> · Released <time dateTime={candidate.image.publishedOn}>{formatReleaseDate(candidate.image.publishedOn)}</time>
+      </p>}
+      <button type="button" className="resolver-button resolver-primary"
+        aria-describedby={candidate.id === result?.selected?.id ? "resolver-verdict-runner" : "resolver-verification-runner"}
         onClick={() => void copy("Verification workflow", yaml)}>Copy verification workflow</button>
     </div>
     <details className="resolver-inset tool-disclosure">
