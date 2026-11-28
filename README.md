@@ -1,0 +1,50 @@
+# OtterCo Compute engineering tools
+
+This package captures local review snapshot 267844bd, built from revision 06254edd13b897ad57f9c9c3cf9091db923b2fe8 and the latest review changes. It includes all five updated tools, the shared tools index, selected source, and the runnable catalog freshness check.
+
+## Open the preview
+
+1. Extract the ZIP. Open a terminal in the extracted folder beside start-review.mjs.
+2. With Node.js 18 or later, run **node start-review.mjs**. The launcher uses built-in modules and requires no package installation.
+3. Open [the tools index](http://127.0.0.1:4173/tools). Use **All tools** in the header to return to the index. **Guide** opens each tool’s methods and sources.
+
+If port 4173 is busy, run **node start-review.mjs 4174** and open the address shown in the terminal. Press Ctrl+C to stop the preview.
+
+## Run the freshness check
+
+Open a terminal in the extracted folder beside start-review.mjs. Use Node.js 24 or later for this command.
+
+    node source/scripts/compute-tool-launch-check.mjs
+
+The check reads the public prices, early-access terms, and Xcode runner inventories in this ZIP. It uses the current UTC date unless you pass an explicit date. The check returns exit status 1 if a price is due for review, a source has expired, or the included terms differ from the reviewed snapshot. No package installation is required.
+
+Use an explicit date to reproduce the check as of the captured review date.
+
+    node source/scripts/compute-tool-launch-check.mjs --as-of 2026-11-28
+
+The included tests cover freshness boundaries and agreement across the five offer snapshots.
+
+    node --test source/scripts/compute-tool-launch-check.test.mjs
+
+## Try the tools
+
+| Tool | Start here |
+| --- | --- |
+| Mac Buy-or-Rent Planner | Choose **Try an example** to see the six-month cost trade-off and the resale break-even. The payment timeline shows project end and the expected resale inflow. Open **Use a published price** to enter your own scenario. Published estimates show when to confirm delivery and setup. |
+| Xcode Environment Resolver | Use **Check my Mac** for a local setup. In the **Simulator test** example, compare the Build and Simulator statuses and find the dated runner beside **Copy verification workflow**. **Guide** includes two dated runner checks. |
+| Mac LLM Memory Planner | Choose **Try an example** to estimate a custom 70B-size model. The context chart crosses the 60 GiB planning budget. Compare the longer context at 96 GB or open **Prepare a cost comparison** to continue in Buy-or-Rent. Reviewed presets can accept a measured peak. |
+| Xcode Build Timing Diff | Choose **Try an example** to see the operations that changed and **Copy Markdown for PR**. **Operation details** retains unchanged operations and precise timings. **Add elapsed times** opens the measurement fields. |
+| Mac LLM Benchmark Comparator | Choose **Try an example** to compare throughput, observed ranges, and repeat measurements on one scale. Use **Run settings and checks** to inspect the conditions or **Copy comparison for an issue** to share the result. |
+
+The worksheets process entries in your browser. **Try an example** is available on a blank worksheet. **Clear sample** restores the blank worksheet, and **Reset** clears your entries. An invalid replacement in either comparison tool preserves the previous result and the editable draft.
+
+**Export** appears with results and groups secondary formats and share previews. Each preview shows what the link carries. Share links produced here use the local preview address. Custom model settings support opt-in local downloads.
+
+Dated examples remain available for review as current inventories and prices age.
+
+## Package contents
+
+- **start-review.mjs** serves the preview on your computer's loopback interface.
+- **preview/** contains the six rendered pages and their browser assets. Storefront and privacy navigation opens local review pages with optional links to the public site.
+- **source/** contains the five implementations, the tools index, and selected supporting code, including the shared price guard and launch check. Source uses LF line endings. Run the preview with the included launcher.
+- **licenses/** contains license notices for the bundled browser dependencies.
