@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { memoryOfferHandoff, memoryOfferMachine, memoryOfferTerms, MEMORY_OFFER_CHECKED } from "@/lib/compute/llm-context-memory/offer";
 import { MAC_BUY_OR_RENT_PATH } from "@/lib/compute/mac-buy-or-rent/route";
-import { MAC_MEMORY_BYTES_PER_GB, MAX_MEMORY_COST_TARGET_GB, prepareMemoryCostHandoff } from "@/lib/compute/memory-cost-handoff";
+import { MAC_MEMORY_BYTES_PER_GB, prepareMemoryCostHandoff } from "@/lib/compute/memory-cost-handoff";
 import { Check, Pick, TextField } from "./MemoryFields";
 
 const capacityNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -17,18 +17,19 @@ export function CostComparison({ lowerBoundGb, breakdown, copy }: {
   };
   copy: (label: string, content: string) => Promise<void>;
 }) {
-  const [targetText, setTargetText] = useState(String(lowerBoundGb));
-  const [showPreview, setShowPreview] = useState(false);
-  const targetGb = /^[0-9]{1,5}$/.test(targetText) ? Number(targetText) : Number.NaN;
-  const prepared = prepareMemoryCostHandoff(lowerBoundGb, targetGb);
+  const prepared = prepareMemoryCostHandoff(lowerBoundGb, lowerBoundGb);
+  if (!prepared) return null;
+
   const gib = (bytes: number) => capacityNumber.format(bytes / MAC_MEMORY_BYTES_PER_GB) + " GiB";
   const { model, cacheBytes, cacheAllocated, reserveBytes, totalBytes } = breakdown;
-  return <details className="memory-panel">
-    <summary>Prepare a cost comparison</summary>
-    <div className="memory-detail">
-      <p>The modeled lower bound for this context is <strong>{lowerBoundGb} GB</strong>. A whole-run measurement can show a larger requirement.</p>
-      <details className="memory-inset">
-        <summary>Why {lowerBoundGb} GB?</summary>
+  return <section className="memory-cost-handoff" aria-label="Compare Mac costs">
+    <div className="memory-actions memory-cost-actions">
+      <a className="memory-button memory-primary" href={MAC_BUY_OR_RENT_PATH + prepared.fragment}>Compare Mac costs</a>
+      <p className="memory-muted">Modeled minimum: <strong className="tool-number">{lowerBoundGb} GB</strong></p>
+    </div>
+    <details className="memory-inset memory-cost-explanation tool-disclosure">
+      <summary>Why {lowerBoundGb} GB?</summary>
+      <div className="memory-detail">
         <dl className="memory-components">
           <div><dt>{model.basis === "tensor" ? "Model tensors" : "On-disk model files"}</dt><dd>{gib(model.bytes)}</dd></div>
           <div><dt>{cacheAllocated ? "Modeled FP16 KV cache allocation" : "Logical FP16 KV cache"}</dt><dd>{gib(cacheBytes)}</dd></div>
@@ -36,24 +37,11 @@ export function CostComparison({ lowerBoundGb, breakdown, copy }: {
           <div><dt>Modeled total</dt><dd>{gib(totalBytes)} <small className="memory-exact">{capacityNumber.format(totalBytes)} bytes</small></dd></div>
         </dl>
         <p>For Mac comparisons, each advertised GB represents 1 GiB of installed memory. The Memory Planner rounds the exact byte total up to a whole GB for Buy-or-Rent.</p>
-      </details>
-      <TextField label="Minimum memory to compare (GB)" value={targetText} numeric="numeric" maxLength={5} change={(value) => {
-        setTargetText(value);
-        setShowPreview(false);
-      }} />
-      {!prepared && <p className="memory-muted">Enter a whole number between {lowerBoundGb} and {MAX_MEMORY_COST_TARGET_GB} GB.</p>}
-      <button type="button" className="memory-button" disabled={!prepared} onClick={() => setShowPreview(true)}>Preview cost comparison settings</button>
-      {showPreview && prepared && <div className="memory-inset">
-        <h3>Cost comparison preview</h3>
-        <p><strong>{prepared.payload.minimumMemoryGb} GB minimum</strong> · Based on a modeled lower bound</p>
-        <p>Buy-or-Rent uses this as an editable minimum. Choose your project dates and quotes there.</p>
-        <div className="memory-actions">
-          <a className="memory-button memory-secondary" href={MAC_BUY_OR_RENT_PATH + prepared.fragment}>Open the Mac Buy-or-Rent Planner</a>
-          <button type="button" className="memory-button" onClick={() => void copy("Cost comparison settings", prepared.text)}>Copy cost comparison settings</button>
-        </div>
-      </div>}
-    </div>
-  </details>;
+        <p className="memory-muted">A whole-run measurement can show a larger requirement. You can edit the minimum in the cost planner.</p>
+        <button type="button" className="memory-button memory-secondary" onClick={() => void copy("Cost comparison settings", prepared.text)}>Copy cost comparison settings</button>
+      </div>
+    </details>
+  </section>;
 }
 
 export function MemoryInquiry({ hostBytes, minimumBytes, observedPeakBytes }: {

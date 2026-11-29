@@ -42,7 +42,7 @@ const structuredData = {
 
 export default function Page() {
   return <ToolShell className="memory-root" wrapClass="memory-wrap" mainId="memory-main" title={name}
-    description="Estimate model and cache memory for an MLX preset or your own dense model." structuredData={structuredData}>
+    description="Estimate Mac memory for reviewed Llama and Qwen MLX builds or your own dense, full-attention text model." structuredData={structuredData}>
     <noscript><p className="memory-alert">The memory planner requires JavaScript to calculate a result.</p></noscript>
     <MemoryPlanner />
     <section id="tool-guide" className="memory-method" aria-labelledby="memory-method-heading">
@@ -58,8 +58,6 @@ export default function Page() {
       <h3 className="memory-guide-sources">Sources</h3>
       <p>Catalog checked {new Date(LLM_MEMORY_SNAPSHOT.checkedOn).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}.</p>
       <ul>
-        <li><a href="https://huggingface.co/mlx-community/Llama-3.2-1B-Instruct-4bit/blob/08231374eeacb049a0eade7922910865b8fce912/config.json" target="_blank" rel="noreferrer">Llama 3.2 1B 4-bit configuration</a></li>
-        <li><a href="https://huggingface.co/mlx-community/Llama-3.2-1B-Instruct-8bit/blob/d48cdf0a4ea22d893b7c63a99d6a693e24822795/config.json" target="_blank" rel="noreferrer">Llama 3.2 1B 8-bit configuration</a></li>
         <li><a href="https://github.com/ml-explore/mlx-lm" target="_blank" rel="noreferrer">MLX-LM source</a></li>
         <li><a href="https://ml-explore.github.io/mlx/build/html/python/_autosummary/mlx.core.get_peak_memory.html" target="_blank" rel="noreferrer">MLX peak-memory semantics</a></li>
       </ul>

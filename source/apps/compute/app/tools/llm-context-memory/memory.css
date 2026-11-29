@@ -85,6 +85,9 @@
 .memory-peak .memory-actions a { display: inline-flex; align-items: center; min-height: 44px; }
 .memory-custom-actions { display: grid; justify-items: start; gap: .2rem; }
 .memory-custom-actions > a { display: inline-flex; align-items: center; min-height: 44px; }
+.memory-cost-handoff { border-top: 1px solid var(--memory-line); margin-top: .72rem; padding-top: .72rem; }
+.memory-cost-explanation { border-top: 0; margin-top: .2rem; padding-top: 0; }
+.memory-cost-explanation .memory-detail > button { margin-top: .7rem; }
 .memory-capacity-option > button { margin-block-start: .6rem; }
 .memory-stack-figure { margin: .65rem 0 .85rem; }
 .memory-stack { min-height: 1.15rem; background: #151123; position: relative; display: flex; border-radius: .38rem; overflow: hidden; }

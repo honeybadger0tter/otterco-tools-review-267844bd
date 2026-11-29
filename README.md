@@ -1,6 +1,6 @@
 # OtterCo Compute engineering tools
 
-This package captures local review snapshot 38da8b17, built from revision 06254edd13b897ad57f9c9c3cf9091db923b2fe8 and the latest review changes. It includes all five updated tools, the shared tools index, selected source, and the runnable catalog freshness check.
+This package captures local review snapshot a8151f55, built from revision 06254edd13b897ad57f9c9c3cf9091db923b2fe8 and the latest review changes. It includes all five updated tools, the shared tools index, selected source, and the runnable catalog freshness check.
 
 ## Open the preview
 
@@ -20,11 +20,22 @@ The check reads the public prices, early-access terms, and Xcode runner inventor
 
 Use an explicit date to reproduce the check as of the captured review date.
 
-    node source/scripts/compute-tool-launch-check.mjs --as-of 2026-11-28
+    node source/scripts/compute-tool-launch-check.mjs --as-of 2026-11-29
 
 The included tests cover freshness boundaries and agreement across the five offer snapshots.
 
     node --test source/scripts/compute-tool-launch-check.test.mjs
+
+## Inspect the model catalog
+
+Run the included tests offline with Node.js 24 or later.
+
+    node --test source/scripts/compute-llm-memory-catalog.test.mjs
+
+The optional drift checker requests public model metadata and runtime source from Hugging Face and GitHub. It does not download model weights.
+
+    node source/scripts/compute-llm-memory-catalog-drift.mjs
+
 
 ## Try the tools
 
@@ -32,7 +43,7 @@ The included tests cover freshness boundaries and agreement across the five offe
 | --- | --- |
 | Mac Buy-or-Rent Planner | Choose **Try an example** to see the six-month cost trade-off and the resale break-even. Try adding a real quote to see sample provenance beside the result and **Remove sample options**. Published estimates show when to confirm delivery and setup. |
 | Xcode Environment Resolver | Use **Check my Mac** for a local setup. In the **Simulator test** example, compare the Build and Simulator statuses. The verdict shows the selected runner's release date and links its separate inventory check date beside **Copy verification workflow**. **Guide** includes two dated runner checks. |
-| Mac LLM Memory Planner | Choose **Try an example** to estimate a custom 70B-size model. Open **Prepare a cost comparison** and **Why 51 GB?** to see what goes into the default minimum. At 65,536 tokens, the application suggests 61 GB for Mac comparison, so a 64 GB Mac still meets the memory requirement. **Try 96 GB** uses the advertised Mac memory tier. Reviewed presets can accept a measured peak. |
+| Mac LLM Memory Planner | Choose **Try an example** to load the reviewed Llama 3.3 70B Instruct 4-bit MLX preset. Select **Use this context** at 65,536 tokens, then **Compare Mac costs** to open Buy-or-Rent with an editable 61 GB minimum. A 64 GB Mac still meets that memory requirement. Open **Why 61 GB?** for the model, cache, and reserve breakdown. **Try 96 GB** shows the estimate at 131,072 tokens. The estimate card distinguishes modeled memory from a measured whole-run peak. |
 | Xcode Build Timing Diff | Choose **Try an example** to see the operations that changed and **Copy Markdown for PR**. **Operation details** retains unchanged operations and precise timings. **Add elapsed times** opens the measurement fields. |
 | Mac LLM Benchmark Comparator | Choose **Try an example** to compare throughput, observed ranges, and repeat measurements on one scale. Use **Run settings and checks** to inspect the conditions or **Copy comparison for an issue** to share the result. |
 

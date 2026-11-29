@@ -26,13 +26,10 @@ const blank: PlannerInput = {
 };
 const example: PlannerInput = {
   ...blank,
-  modelId: CUSTOM_DENSE_MODEL_ID,
-  runtimeId: "unverified",
+  modelId: "llama-3-3-70b-instruct-4bit",
   capacity: { value: 64, unit: "GiB" },
   promptTokens: 32_256,
-  newTokens: 512,
   sweepTotals: [32_768, 65_536, 131_072],
-  customDense: { layers: 80, kvHeads: 8, keyDim: 128, valueDim: 128, contextLimit: 131_072, fileBasis: "shards", fileBytes: 39_576_418_223 },
 };
 
 function clearFragment() {
@@ -82,10 +79,15 @@ export default function MemoryPlanner() {
   const costModel = plan?.artifact ?? plan?.custom?.file;
   const allocatedCacheBytes = current?.allocatedKvBytes ?? undefined;
   const costCacheBytes = allocatedCacheBytes ?? current?.logicalKvBytes ?? plan?.custom?.current.logicalKvBytes;
-  const comparisonBudgetBytes = plan?.hostBytes !== undefined && plan.hostBytes < comparisonCapacityBytes && plan.allowanceBytes !== undefined
-    ? comparisonCapacityBytes - plan.allowanceBytes : 0;
-  const comparisonContext = plan?.custom?.sweep.filter(({ artifactAndCache }) =>
-    artifactAndCache && artifactAndCache.budgetDifferenceBytes < 0 && artifactAndCache.bytes <= comparisonBudgetBytes).at(-1);
+  const currentBudgetBytes = plan?.budgetBytes;
+  const comparisonBudgetBytes = plan?.hostBytes !== undefined && plan.hostBytes < comparisonCapacityBytes && reserveBytes !== undefined
+    ? comparisonCapacityBytes - reserveBytes : 0;
+  const comparisonRows = plan?.current
+    ? plan.sweep.map((row) => ({ row, bytes: row.persistentBytes }))
+    : plan?.custom?.sweep.map((row) => ({ row, bytes: row.artifactAndCache?.bytes }));
+  const comparison = currentBudgetBytes !== undefined && comparisonBudgetBytes > currentBudgetBytes
+    ? comparisonRows?.filter(({ bytes }) => bytes !== undefined && bytes > currentBudgetBytes && bytes <= comparisonBudgetBytes).at(-1)
+    : undefined;
   const peakBytes = plan && Math.max(plan.observations.manualPeakBytes ?? 0, ...plan.observations.comparisons
     .filter(({ state }) => state === "match").map(({ manifest }) => manifest.peakBytes));
   const smallerModel = input.modelId === "llama-3-2-1b-instruct-8bit"
@@ -255,6 +257,11 @@ export default function MemoryPlanner() {
     {notice && <p role="status">{notice}</p>}
     {issue && <p role="alert" className="memory-alert">{issue}</p>}
   </div>;
+  const costAction = costLowerBoundGb !== null && costMinimumBytes !== undefined && costModel &&
+    costCacheBytes !== undefined && reserveBytes !== undefined && !plan?.errors.length &&
+    <CostComparison lowerBoundGb={costLowerBoundGb} copy={copy}
+      breakdown={{ model: costModel, cacheBytes: costCacheBytes, cacheAllocated: allocatedCacheBytes !== undefined,
+        reserveBytes, totalBytes: costMinimumBytes }} />;
 
   return <div className="memory-interactive">
     {incoming && <section className="memory-verdict" aria-label="Shared settings">
@@ -325,18 +332,19 @@ export default function MemoryPlanner() {
             <h2 id="memory-results-heading" ref={heading} tabIndex={-1}>Memory estimate</h2>
             {source === "sample" && <SampleData onClear={reset} />}
           </div>
-          <MemoryResults result={plan} unit={input.capacity.unit} sample={source === "sample"} apply={applyContext} openMeasurement={openMeasurement}
-            capacityComparison={comparisonContext?.artifactAndCache && {
+          <MemoryResults result={plan} unit={input.capacity.unit} apply={applyContext} openMeasurement={openMeasurement}
+            costAction={costAction}
+            capacityComparison={comparison?.bytes !== undefined ? {
               advertisedMemoryGb: comparisonCapacity.value,
-              totalTokens: comparisonContext.totalTokens,
-              headroomBytes: comparisonBudgetBytes - comparisonContext.artifactAndCache.bytes,
+              totalTokens: comparison.row.totalTokens,
+              headroomBytes: comparisonBudgetBytes - comparison.bytes,
               apply: () => {
-                const { promptTokens, newTokens, totalTokens } = comparisonContext;
+                const { promptTokens, newTokens, totalTokens } = comparison.row;
                 update({ capacity: comparisonCapacity, promptTokens, newTokens }, true);
                 setNotice(`Capacity set to ${comparisonCapacity.value} ${comparisonCapacity.unit} at ${formatTokens(totalTokens)} tokens.`);
                 calculate();
               },
-            }}
+            } : undefined}
             reportActions={reportActions} nextSteps={tightBudget && <details className="memory-inset memory-next-steps tool-disclosure">
               <summary>Try it on your Mac first</summary>
               <ul>
@@ -350,11 +358,6 @@ export default function MemoryPlanner() {
             </details>} />
         </section>
         {feedback}
-        {costLowerBoundGb !== null && costMinimumBytes !== undefined && costModel &&
-          costCacheBytes !== undefined && reserveBytes !== undefined && !plan.errors.length &&
-          <CostComparison key={`${custom ? "custom" : "reviewed"}-${costMinimumBytes}`} lowerBoundGb={costLowerBoundGb} copy={copy}
-            breakdown={{ model: costModel, cacheBytes: costCacheBytes, cacheAllocated: allocatedCacheBytes !== undefined,
-              reserveBytes, totalBytes: costMinimumBytes }} />}
         {minimumBytes !== undefined && plan?.hostBytes !== undefined && <MemoryInquiry
           hostBytes={plan.hostBytes} minimumBytes={minimumBytes} observedPeakBytes={peakBytes ?? undefined} />}
       </div>}
